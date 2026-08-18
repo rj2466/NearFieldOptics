@@ -8,8 +8,30 @@ from NearFieldOptics.Materials.material_types import *
 from NearFieldOptics.Materials.TransferMatrixMedia import MatrixBuilder as mb
 import sympy
 import copy
+import inspect
 import numpy as np
 from common.baseclasses import ArrayWithAxes as AWA
+
+
+def _surface_conductivity(surface, freq, q):
+    """Return surface conductivity, passing q only when explicitly supported."""
+
+    conductivity = surface.conductivity
+    try:
+        q_parameter = inspect.signature(conductivity).parameters.get('q')
+    except (TypeError, ValueError):
+        q_parameter = None
+
+    if q_parameter is None:
+        return conductivity(freq)
+    if q_parameter.kind == inspect.Parameter.POSITIONAL_ONLY:
+        return conductivity(freq, q)
+    if q_parameter.kind in (inspect.Parameter.POSITIONAL_OR_KEYWORD,
+                            inspect.Parameter.KEYWORD_ONLY):
+        return conductivity(freq, q=q)
+
+    return conductivity(freq)
+
 
 class Calculator():
     """Calculator class calculates analytical expression and numerical value of various optical parameters.
@@ -110,7 +132,7 @@ class Calculator():
             surface = layerDictionary['S'+str(x-1)+str(x)]
             subs['k_z{}'.format(x)] = material.get_kz(freq,q)
             subs['z{}'.format(x)] = layer.get_thickness()
-            subs['sigma{0}{1}'.format(x-1,x)] = surface.conductivity(freq)
+            subs['sigma{0}{1}'.format(x-1,x)] = _surface_conductivity(surface, freq, q)
             subs['epsilon_{}'.format(x)] = material.epsilon(freq,q)
             subs['mu_{}'.format(x)] = material.mu(freq,q)
 
@@ -119,7 +141,7 @@ class Calculator():
         subs['epsilon_{}'.format(self.numLayers+2)] = exitMaterial.epsilon(freq,q)
         subs['mu_{}'.format(self.numLayers+2)] = exitMaterial.mu(freq,q)
         surface = layerDictionary['S'+str(self.numLayers+1)+str(self.numLayers+2)]
-        subs['sigma{0}{1}'.format(self.numLayers+1,self.numLayers+2)] = surface.conductivity(freq)
+        subs['sigma{0}{1}'.format(self.numLayers+1,self.numLayers+2)] = _surface_conductivity(surface, freq, q)
 
         if not hasattr(self,'numerical_calculator'):
             self.numerical_calculator = sympy.lambdify(subs.keys(), r, modules='numpy')
@@ -196,7 +218,7 @@ class Calculator():
             
             subs['k_z{}'.format(x)] = material.get_kz(freq,q)
             subs['z{}'.format(x)] = layer.get_thickness()
-            subs['sigma{0}{1}'.format(x-1,x)] = surface.conductivity(freq)
+            subs['sigma{0}{1}'.format(x-1,x)] = _surface_conductivity(surface, freq, q)
             subs['epsilon_{}'.format(x)] = material.epsilon(freq,q)
             subs['mu_{}'.format(x)] = material.mu(freq,q)
         
@@ -205,7 +227,7 @@ class Calculator():
         subs['epsilon_{}'.format(self.numLayers+2)] = exitMaterial.epsilon(freq,q)
         subs['mu_{}'.format(self.numLayers+2)] = exitMaterial.mu(freq,q)
         surface = layerDictionary['S'+str(self.numLayers+1)+str(self.numLayers+2)]
-        subs['sigma{0}{1}'.format(self.numLayers+1,self.numLayers+2)] = surface.conductivity(freq)
+        subs['sigma{0}{1}'.format(self.numLayers+1,self.numLayers+2)] = _surface_conductivity(surface, freq, q)
         
         numerics = sympy.lambdify(subs.keys(), R, modules='numpy')
         R = numerics(*subs.values())
@@ -273,7 +295,7 @@ class Calculator():
             
             subs['k_z{}'.format(x)] = material.get_kz(freq,q)
             subs['z{}'.format(x)] = layer.get_thickness()
-            subs['sigma{0}{1}'.format(x-1,x)] = surface.conductivity(freq)
+            subs['sigma{0}{1}'.format(x-1,x)] = _surface_conductivity(surface, freq, q)
             subs['epsilon_{}'.format(x)] = material.epsilon(freq,q)
             subs['mu_{}'.format(x)] = material.mu(freq,q)
         
@@ -282,7 +304,7 @@ class Calculator():
         subs['epsilon_{}'.format(self.numLayers+2)] = exitMaterial.epsilon(freq,q)
         subs['mu_{}'.format(self.numLayers+2)] = exitMaterial.mu(freq,q)
         surface = layerDictionary['S'+str(self.numLayers+1)+str(self.numLayers+2)]
-        subs['sigma{0}{1}'.format(self.numLayers+1,self.numLayers+2)] = surface.conductivity(freq)
+        subs['sigma{0}{1}'.format(self.numLayers+1,self.numLayers+2)] = _surface_conductivity(surface, freq, q)
             
         numerics = sympy.lambdify(subs.keys(), t, modules='numpy')
         t = numerics(*subs.values())
@@ -355,7 +377,7 @@ class Calculator():
             
             subs['k_z{}'.format(x)] = material.get_kz(freq,q)
             subs['z{}'.format(x)] = layer.get_thickness()
-            subs['sigma{0}{1}'.format(x-1,x)] = surface.conductivity(freq)
+            subs['sigma{0}{1}'.format(x-1,x)] = _surface_conductivity(surface, freq, q)
             subs['epsilon_{}'.format(x)] = material.epsilon(freq,q)
             subs['mu_{}'.format(x)] = material.mu(freq,q)
         
@@ -364,7 +386,7 @@ class Calculator():
         subs['epsilon_{}'.format(self.numLayers+2)] = exitMaterial.epsilon(freq,q)
         subs['mu_{}'.format(self.numLayers+2)] = exitMaterial.mu(freq,q)
         surface = layerDictionary['S'+str(self.numLayers+1)+str(self.numLayers+2)]
-        subs['sigma{0}{1}'.format(self.numLayers+1,self.numLayers+2)] = surface.conductivity(freq)
+        subs['sigma{0}{1}'.format(self.numLayers+1,self.numLayers+2)] = _surface_conductivity(surface, freq, q)
             
         numerics = sympy.lambdify(subs.keys(), T, modules='numpy')
         T = numerics(*subs.values())
@@ -482,7 +504,7 @@ class Calculator():
             
             subs['k_z{}'.format(x)] = material.get_kz(freq,q)
             subs['z{}'.format(x)] = layer.get_thickness()
-            subs['sigma{0}{1}'.format(x-1,x)] = surface.conductivity(freq)
+            subs['sigma{0}{1}'.format(x-1,x)] = _surface_conductivity(surface, freq, q)
             subs['epsilon_{}'.format(x)] = material.epsilon(freq,q)
             subs['mu_{}'.format(x)] = material.mu(freq,q)
         
@@ -491,7 +513,7 @@ class Calculator():
         subs['epsilon_{}'.format(self.numLayers+2)] = exitMaterial.epsilon(freq,q)
         subs['mu_{}'.format(self.numLayers+2)] = exitMaterial.mu(freq,q)
         surface = layerDictionary['S'+str(self.numLayers+1)+str(self.numLayers+2)]
-        subs['sigma{0}{1}'.format(self.numLayers+1,self.numLayers+2)] = surface.conductivity(freq)
+        subs['sigma{0}{1}'.format(self.numLayers+1,self.numLayers+2)] = _surface_conductivity(surface, freq, q)
             
         numerics = sympy.lambdify(subs.keys(), H, modules='numpy')
         HFieldArray = numerics(*subs.values())
@@ -559,7 +581,7 @@ class Calculator():
             if isinstance(epsilon_in,np.ndarray):
                 epsilon_in = np.ndarray.item(in_material.epsilon(freq,q))
             last_interface = T.layerDictionary['S'+str(index)+str(index+1)]
-            sigma = last_interface.conductivity(freq)
+            sigma = _surface_conductivity(last_interface, freq, q)
             
             #testing
             print('epsilon out type: ' + str(type(epsilon_out)))
@@ -607,7 +629,7 @@ class Calculator():
                     if isinstance(epsilon_in,np.ndarray):
                         epsilon_in = np.ndarray.item(in_material.epsilon(freq,q))
                     last_interface = T.layerDictionary['S'+str(index)+str(index+1)]
-                    sigma = last_interface.conductivity(freq)
+                    sigma = _surface_conductivity(last_interface, freq, q)
                 
                     eta = epsilon_in*kz_out/(epsilon_out*kz_in)
                     xi = 4*np.pi*(sigma/29979245368)*kz_out/(epsilon_out*omega)
@@ -652,7 +674,7 @@ class Calculator():
                         if isinstance(epsilon_in,np.ndarray):
                             epsilon_in = np.ndarray.item(in_material.epsilon(freq,q))
                         last_interface = T.layerDictionary['S'+str(index)+str(index+1)]
-                        sigma = last_interface.conductivity(freq)
+                        sigma = _surface_conductivity(last_interface, freq, q)
                     
                         eta = epsilon_in*kz_out/(epsilon_out*kz_in)
                         xi = 4*np.pi*(sigma/29979245368)*kz_out/(epsilon_out*omega)
@@ -910,7 +932,7 @@ class Calculator():
             surface = layerDictionary['S'+str(x-1)+str(x)]
             subs['k_z{}'.format(x)] = material.get_kz(freq,q)
             subs['z{}'.format(x)] = layer.get_thickness()
-            subs['sigma{0}{1}'.format(x-1,x)] = surface.conductivity(freq)
+            subs['sigma{0}{1}'.format(x-1,x)] = _surface_conductivity(surface, freq, q)
             subs['epsilon_{}'.format(x)] = material.epsilon(freq,q)
             subs['mu_{}'.format(x)] = material.mu(freq,q)
          
@@ -919,7 +941,7 @@ class Calculator():
         subs['epsilon_{}'.format(self.numLayers+2)] = exitMaterial.epsilon(freq,q)
         subs['mu_{}'.format(self.numLayers+2)] = exitMaterial.mu(freq,q)
         surface = layerDictionary['S'+str(self.numLayers+1)+str(self.numLayers+2)]
-        subs['sigma{0}{1}'.format(self.numLayers+1,self.numLayers+2)] = surface.conductivity(freq)
+        subs['sigma{0}{1}'.format(self.numLayers+1,self.numLayers+2)] = _surface_conductivity(surface, freq, q)
          
         numerics = sympy.lambdify(subs.keys(), V, modules='numpy')
         potentialArray = numerics(*subs.values())
